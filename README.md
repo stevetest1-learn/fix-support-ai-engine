@@ -1,7 +1,7 @@
 # FIX Support AI Engine
 
 A production-grade FIX Protocol support platform deployed on AWS.
-Eight free tools for capital markets technologists — no login required.
+Nine free tools for capital markets technologists — no login required.
 
 **Live Demo:** https://dpzvr5uxtdy4g.cloudfront.net
 
@@ -19,6 +19,7 @@ Eight free tools for capital markets technologists — no login required.
 | **STP Generator** | Converts a 35=8 Execution Report fill (150=F, 39=1/2) to a complete 35=AE Trade Capture Report with full field derivation map and settlement break risk flagging. |
 | **Portfolio Analyser** | Uploads a holdings CSV or a FIX log of 35=8 fills, converts every position to one base currency with live or manual FX rates, and rolls up by account, symbol, asset class and currency — with concentration, loss and data-quality alerts. |
 | **Unix / Linux CLI Support** | 87 copy-ready commands for production support on trading platforms — fill in your log path, CompIDs and host once and every command updates. Includes a FIX Log Grep Builder and step-by-step triage playbooks. |
+| **FX Swap Calculator** | Fair forward and swap points from interest rate parity for any currency pair, with P&L on your dealt points, implied yields, near/far cash flows, a tenor curve and the matching FIX swap tags (64/193/194/195/641/640). Runs entirely in the browser. |
 
 ---
 

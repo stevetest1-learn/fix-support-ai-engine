@@ -186,6 +186,7 @@ resource "aws_s3_object" "index_html" {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   })
   content_type = "text/html"
+  cache_control = "no-cache"
   etag = md5(templatefile("${path.module}/../frontend/index.html", {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   }))
@@ -319,6 +320,7 @@ resource "aws_s3_object" "latency_html" {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   })
   content_type = "text/html"
+  cache_control = "no-cache"
   etag = md5(templatefile("${path.module}/../frontend/latency.html", {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   }))
@@ -386,6 +388,7 @@ resource "aws_s3_object" "trade_latency_html" {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   })
   content_type = "text/html"
+  cache_control = "no-cache"
   etag = md5(templatefile("${path.module}/../frontend/trade_latency.html", {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   }))
@@ -450,6 +453,7 @@ resource "aws_s3_object" "log_search_html" {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   })
   content_type = "text/html"
+  cache_control = "no-cache"
   etag = md5(templatefile("${path.module}/../frontend/log_search.html", {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   }))
@@ -464,6 +468,7 @@ resource "aws_s3_object" "unix_html" {
   key          = "unix.html"
   content      = templatefile("${path.module}/../frontend/unix.html", {})
   content_type = "text/html"
+  cache_control = "no-cache"
   etag         = md5(templatefile("${path.module}/../frontend/unix.html", {}))
 }
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -515,6 +520,7 @@ resource "aws_s3_object" "stp_html" {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   })
   content_type = "text/html"
+  cache_control = "no-cache"
   etag = md5(templatefile("${path.module}/../frontend/stp.html", {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   }))
@@ -570,6 +576,7 @@ resource "aws_s3_object" "portfolio_html" {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   })
   content_type = "text/html"
+  cache_control = "no-cache"
   etag = md5(templatefile("${path.module}/../frontend/portfolio.html", {
     api_endpoint = trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")
   }))
@@ -582,4 +589,14 @@ resource "aws_s3_object" "market_data_redirect" {
   content_type  = "text/html"
   cache_control = "no-cache"
   etag          = filemd5("${path.module}/../frontend/market_data_redirect.html")
+}
+
+# ── FX Swap Calculator (static, browser-only) ─────────────────────────────────
+resource "aws_s3_object" "fx_swap_html" {
+  bucket       = aws_s3_bucket.frontend.id
+  key          = "fx-swap.html"
+  content      = templatefile("${path.module}/../frontend/fx_swap.html", {})
+  content_type = "text/html"
+  cache_control = "no-cache"
+  etag         = md5(templatefile("${path.module}/../frontend/fx_swap.html", {}))
 }

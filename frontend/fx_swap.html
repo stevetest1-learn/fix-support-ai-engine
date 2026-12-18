@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX Swap Calculator — FIX Support AI Engine</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #0a0c12; color: #e8e8e8; margin: 0; padding: 1.5rem 1rem; }
+
+  nav { max-width: 1100px; margin: 0 auto 1.5rem auto; display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+  nav a { font-size: 12px; color: #6a6a9a; text-decoration: none; border: 1px solid #2a2d3a; border-radius: 6px; padding: 5px 12px; transition: all .15s; }
+  nav a:hover  { color: #fff; border-color: #3b6fea; }
+  nav a.active { color: #3b6fea; border-color: #3b6fea; }
+
+  h1.site-title { text-align: center; font-size: 20px; font-weight: 700; color: #fff; margin: 0 0 3px 0; }
+  p.site-sub    { text-align: center; color: #5a5a7a; font-size: 13px; margin: 0 0 1.5rem 0; }
+
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  .card { background: #13151e; border: 1px solid #22253a; border-radius: 10px; padding: 1.25rem; margin: 0 0 1.25rem 0; }
+  .card-title { font-size: 12px; font-weight: 700; color: #7a82a8; text-transform: uppercase; letter-spacing: .9px; margin: 0 0 .9rem 0; padding-bottom: .6rem; border-bottom: 1px solid #22253a; display: flex; align-items: center; gap: .5rem; }
+  .card-title .hint { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; color: #3e4460; font-size: 11px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 10px; color: #7a82a8; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .field small { font-size: 10px; color: #4a5070; }
+  input[type=text], input[type=number], input[type=date], select { background: #0a0c12; color: #e8e8e8; border: 1px solid #22253a; border-radius: 6px; padding: 7px 10px; font-size: 13px; font-family: Menlo, Consolas, monospace; width: 100%; }
+  input:focus, select:focus { outline: none; border-color: #3b6fea; }
+  input[type=date]::-webkit-calendar-picker-indicator { filter: invert(.6); }
+  .hidden { display: none !important; }
+
+  .seg { display: flex; border: 1px solid #22253a; border-radius: 6px; overflow: hidden; }
+  .seg button { flex: 1; background: #0a0c12; color: #8888a0; border: 0; padding: 7px 8px; font-size: 12px; cursor: pointer; }
+  .seg button.on { background: #1a2240; color: #fff; }
+  .chips { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .6rem; }
+  .chip { font-size: 11px; color: #8888a0; background: #0a0c12; border: 1px solid #22253a; border-radius: 20px; padding: 4px 11px; cursor: pointer; }
+  .chip:hover { color: #fff; border-color: #3b6fea; }
+  .chip.on { color: #fff; background: #1a2240; border-color: #3b6fea; }
+
+  .sub-head { font-size: 11px; color: #5a6290; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; margin: 1.1rem 0 .55rem 0; }
+
+  /* RESULTS */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
+  .kpi { background: #0e1018; border: 1px solid #22253a; border-radius: 8px; padding: .8rem .9rem; }
+  .kpi .k { font-size: 10px; color: #7a82a8; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .v { font-size: 20px; font-weight: 700; font-family: Menlo, Consolas, monospace; margin-top: 4px; color: #fff; }
+  .kpi .s { font-size: 11px; color: #5a5a7a; margin-top: 3px; }
+  .kpi.pnl { border-color: #3b6fea; }
+  .pos { color: #4ade80 !important; }
+  .neg { color: #f87171 !important; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid #1c1f2e; font-family: Menlo, Consolas, monospace; }
+  th { color: #7a82a8; font-family: inherit; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+  th:first-child, td:first-child { text-align: left; font-family: inherit; }
+  tr.hl td { background: #151b30; }
+
+  .formula { background: #0a0c12; border: 1px solid #1a1d2e; border-radius: 6px; padding: .8rem 1rem; font-family: Menlo, Consolas, monospace; font-size: 13px; color: #7ab8f5; line-height: 1.8; overflow-x: auto; }
+  .formula .c { color: #5a5a7a; }
+  .note { font-size: 12px; color: #8888a0; line-height: 1.6; }
+  .note b { color: #c8d0e8; }
+  .warn { font-size: 12px; color: #f59e0b; background: #2a2010; border: 1px solid #5a4010; border-radius: 6px; padding: .55rem .8rem; margin-top: .75rem; }
+  pre.code { margin: 0; background: #0a0c12; border: 1px solid #1a1d2e; border-radius: 6px; padding: .6rem .8rem; font-family: Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; color: #4ade80; white-space: pre-wrap; word-break: break-all; }
+  .row-end { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .btn-sm { font-size: 11px; color: #8888a0; background: none; border: 1px solid #22253a; border-radius: 5px; padding: 4px 10px; cursor: pointer; }
+  .btn-sm:hover { color: #fff; border-color: #3b6fea; }
+  .btn-sm.ok { color: #4ade80; border-color: #166534; }
+
+  footer { text-align: center; color: #2e3250; font-size: 11px; margin-top: 2.5rem; }
+
+  /* ── LIGHT MODE OVERRIDES ─────────────────────────────── */
+  body.light-mode { background: #f0f2f8; color: #1a1d2e; }
+  body.light-mode .card, body.light-mode .kpi { background: #ffffff; border-color: #d0d5e8; }
+  body.light-mode .kpi.pnl { border-color: #3b6fea; }
+  body.light-mode nav a { color: #5a5a9a; border-color: #d0d5e8; background: #ffffff; }
+  body.light-mode nav a:hover, body.light-mode nav a.active { color: #3b6fea; border-color: #3b6fea; }
+  body.light-mode h1.site-title, body.light-mode .kpi .v { color: #1a1d2e; }
+  body.light-mode .site-sub { color: #7a7aaa; }
+  body.light-mode input, body.light-mode select, body.light-mode .seg button, body.light-mode .chip { background: #f8f9fc; color: #1a1d2e; border-color: #d0d5e8; }
+  body.light-mode .seg button.on, body.light-mode .chip.on { background: #e8eef8; color: #3b6fea; }
+  body.light-mode input[type=date]::-webkit-calendar-picker-indicator { filter: none; }
+  body.light-mode th, body.light-mode td { border-color: #e4e7f2; }
+  body.light-mode tr.hl td { background: #eef2fb; }
+  body.light-mode .note { color: #4a4a7a; }
+  body.light-mode .note b { color: #1a1d2e; }
+  body.light-mode .pos { color: #15803d !important; }
+  body.light-mode .neg { color: #b91c1c !important; }
+  body.light-mode footer { color: #9a9ab8; }
+
+  .theme-toggle { margin-left: auto; background: none; border: 1px solid #2a2d3a; border-radius: 20px; padding: 5px 14px; font-size: 12px; color: #6a6a9a; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all .15s; white-space: nowrap; }
+  .theme-toggle:hover { color: #fff; border-color: #3b6fea; }
+  body.light-mode .theme-toggle { border-color: #d0d5e8; color: #5a5a9a; background: #fff; }
+  body.light-mode .theme-toggle:hover { color: #3b6fea; border-color: #3b6fea; }
+
+  @media print {
+    nav, .theme-toggle, .btn-sm { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card, .kpi { border-color: #ccc; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">FIX Tools Home</a>
+  <a href="latency.html">Latency Analyser</a>
+  <a href="trade-latency.html">Trade Latency</a>
+  <a href="log-search.html">Log Search</a>
+  <a href="unix.html">Unix CLI</a>
+  <a href="stp.html">STP Generator</a>
+  <a href="portfolio.html">Portfolio Analyser</a>
+  <a href="fx-swap.html" class="active">FX Swap Calc</a>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+    <span id="themeIcon">☀️</span>
+    <span id="themeLabel">Light</span>
+  </button>
+</nav>
+
+<h1 class="site-title">FIX Support AI Engine</h1>
+<p class="site-sub">FX Swap Calculator &mdash; fair forward and swap points from interest rate parity, and P&amp;L on the points you dealt</p>
+
+<div class="wrap">
+
+  <!-- INPUTS -->
+  <div class="card">
+    <p class="card-title">💱 Swap Details <span class="hint">Everything updates as you type &mdash; nothing leaves your browser</span></p>
+
+    <div class="grid">
+      <div class="field">
+        <label for="pair">Currency pair</label>
+        <select id="pair"></select>
+      </div>
+      <div class="field hidden" id="customWrap">
+        <label>Custom pair (base / term)</label>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="baseCcy" maxlength="3" placeholder="EUR">
+          <input type="text" id="termCcy" maxlength="3" placeholder="USD">
+        </div>
+      </div>
+      <div class="field">
+        <label>Direction (base ccy, near / far)</label>
+        <div class="seg" id="dirSeg">
+          <button data-v="BS" class="on" id="dirBS">Buy / Sell</button>
+          <button data-v="SB" id="dirSB">Sell / Buy</button>
+        </div>
+        <small id="dirHint"></small>
+      </div>
+      <div class="field">
+        <label for="notional">Notional (<span class="lb-base">EUR</span>)</label>
+        <input type="text" id="notional" value="10,000,000" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="spot">Spot rate S (<span class="lb-pair">EUR/USD</span>)</label>
+        <input type="number" id="spot" value="1.0850" step="0.0001">
+      </div>
+    </div>
+
+    <p class="sub-head">Dates &amp; tenor</p>
+    <div class="grid">
+      <div class="field">
+        <label for="nearDate">Near leg value date</label>
+        <input type="date" id="nearDate">
+        <small id="spotHint">Defaults to spot (T+2)</small>
+      </div>
+      <div class="field">
+        <label for="farDate">Far leg value date</label>
+        <input type="date" id="farDate">
+      </div>
+      <div class="field">
+        <label>Days (near → far)</label>
+        <input type="text" id="daysOut" readonly>
+      </div>
+    </div>
+    <div class="chips" id="tenorChips"></div>
+
+    <p class="sub-head">Interest rates (simple, % p.a.)</p>
+    <div class="grid">
+      <div class="field">
+        <label for="rf">r<sub>f</sub> &mdash; base ccy rate (<span class="lb-base">EUR</span>)</label>
+        <input type="number" id="rf" value="2.00" step="0.01">
+      </div>
+      <div class="field">
+        <label for="basisF">Base day count</label>
+        <select id="basisF"><option value="360">ACT/360</option><option value="365">ACT/365</option></select>
+      </div>
+      <div class="field">
+        <label for="rd">r<sub>d</sub> &mdash; term ccy rate (<span class="lb-term">USD</span>)</label>
+        <input type="number" id="rd" value="4.00" step="0.01">
+      </div>
+      <div class="field">
+        <label for="basisD">Term day count</label>
+        <select id="basisD"><option value="360">ACT/360</option><option value="365">ACT/365</option></select>
+      </div>
+    </div>
+
+    <p class="sub-head">Your trade (for P&amp;L)</p>
+    <div class="grid">
+      <div class="field">
+        <label for="dealtPts">Dealt swap points</label>
+        <input type="number" id="dealtPts" step="0.01" placeholder="e.g. 52.50">
+        <small>Points you traded at, in pips (F − S) × <span class="lb-pf">10,000</span></small>
+      </div>
+      <div class="field">
+        <label for="mktPts">Market swap points (optional)</label>
+        <input type="number" id="mktPts" step="0.01" placeholder="blank = use IRP fair">
+        <small>Enter to mark against a live quote instead</small>
+      </div>
+      <div class="field">
+        <label for="pipOverride">Pip factor</label>
+        <select id="pipOverride">
+          <option value="auto">Auto</option>
+          <option value="10000">10,000 (4 dp)</option>
+          <option value="100">100 (JPY-style, 2 dp)</option>
+          <option value="1000">1,000 (3 dp)</option>
+        </select>
+      </div>
+    </div>
+    <div class="warn hidden" id="errBox"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card" id="resCard">
+    <p class="card-title">📈 Fair Forward <span class="hint" id="resHint"></span></p>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Fair forward F</div><div class="v" id="kF">–</div><div class="s" id="kFs"></div></div>
+      <div class="kpi"><div class="k">Fair swap points</div><div class="v" id="kPts">–</div><div class="s" id="kPtss"></div></div>
+      <div class="kpi"><div class="k">Approx. points S·(r<sub>d</sub>−r<sub>f</sub>)·T</div><div class="v" id="kApx">–</div><div class="s" id="kApxs"></div></div>
+      <div class="kpi"><div class="k">Rate differential</div><div class="v" id="kDiff">–</div><div class="s" id="kDiffs"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">💰 P&amp;L on Your Swap <span class="hint" id="pnlHint">Enter dealt swap points above</span></p>
+    <div class="kpis">
+      <div class="kpi pnl"><div class="k">P&amp;L at far date (<span class="lb-term">USD</span>)</div><div class="v" id="kPnl">–</div><div class="s" id="kPnls"></div></div>
+      <div class="kpi"><div class="k">P&amp;L discounted to near date</div><div class="v" id="kPv">–</div><div class="s">PV at r<sub>d</sub> over the swap period</div></div>
+      <div class="kpi"><div class="k">P&amp;L in base (<span class="lb-base">EUR</span>)</div><div class="v" id="kPnlB">–</div><div class="s">Far-date P&amp;L ÷ reference forward</div></div>
+      <div class="kpi"><div class="k">Points difference</div><div class="v" id="kPdiff">–</div><div class="s" id="kPdiffs"></div></div>
+    </div>
+    <div class="kpis" style="margin-top:.75rem">
+      <div class="kpi"><div class="k">Implied r<sub>d</sub> from dealt points</div><div class="v" id="kImpD">–</div><div class="s">holding r<sub>f</sub> fixed</div></div>
+      <div class="kpi"><div class="k">Implied r<sub>f</sub> from dealt points</div><div class="v" id="kImpF">–</div><div class="s">holding r<sub>d</sub> fixed</div></div>
+      <div class="kpi"><div class="k">Net points cash flow</div><div class="v" id="kCash">–</div><div class="s" id="kCashs"></div></div>
+    </div>
+
+    <p class="sub-head">Cash flows</p>
+    <table id="cfTable">
+      <thead><tr><th>Leg</th><th>Value date</th><th>Rate</th><th id="thBase">EUR</th><th id="thTerm">USD</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <p class="card-title">🗓️ Fair Points Curve <span class="hint">Same rates, standard tenors from the near date</span></p>
+    <table id="curveTable">
+      <thead><tr><th>Tenor</th><th>Value date</th><th>Days</th><th>Fair points</th><th>Outright</th><th>P&amp;L vs dealt*</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="note" style="margin-top:.6rem">* Only on the row matching your far date. Flat rates are applied across every tenor; real curves differ by tenor.</p>
+  </div>
+
+  <div class="card">
+    <p class="card-title">🔧 FIX Fields for this Swap <span class="hint">FIX 4.4 / 5.0 &mdash; swap legs on a 35=8 fill</span></p>
+    <div class="row-end"><button class="btn-sm" id="copyFix">Copy</button></div>
+    <pre class="code" id="fixOut"></pre>
+    <p class="note" style="margin-top:.6rem">31 / 640 are the near and far all-in rates; 194 is the spot rate; 195 / 641 are near and far forward points. Leg structure varies by venue: some send swaps as two 35=8s or use the NoLegs (555) repeating group.</p>
+  </div>
+
+  <div class="card">
+    <p class="card-title">📐 How it's calculated</p>
+    <div class="formula">
+      F = S × (1 + r<sub>d</sub> · T<sub>d</sub>) / (1 + r<sub>f</sub> · T<sub>f</sub>) <span class="c">&nbsp;&nbsp;// interest rate parity</span><br>
+      Swap points = (F − S) × pip factor<br>
+      F − S ≈ S × (r<sub>d</sub> − r<sub>f</sub>) × T <span class="c">&nbsp;&nbsp;// when r<sub>f</sub>·T is small</span><br>
+      T = days / 360 or 365 <span class="c">&nbsp;&nbsp;// per the currency's day count convention</span><br>
+      P&amp;L (term ccy, far date) = N × (dealt pts − fair pts) / pip factor × (+1 Buy/Sell, −1 Sell/Buy)
+    </div>
+    <p class="note" style="margin-top:.8rem">
+      <b>Interest rate parity</b> says the forward price is the spot price adjusted for the interest you earn in one currency and give up in the other.
+      If the term currency yields more than the base (r<sub>d</sub> &gt; r<sub>f</sub>), the base trades at a <b>forward premium</b> and the points are positive; if it yields less, the points are negative (<b>discount</b>).
+      Because the points are roughly S × (r<sub>d</sub> − r<sub>f</sub>) × T, they scale with the interest rate differential and the tenor.<br><br>
+      <b>Buy / Sell</b> = buy the base currency on the near leg and sell it back on the far leg. You sell forward at S + points, so higher dealt points are better for you.
+      <b>Sell / Buy</b> is the reverse, so lower dealt points are better.
+      P&amp;L is the gap between the points you dealt and the fair points (or the market points, if entered), times the notional.<br><br>
+      Simplifications: no holiday calendars (weekends only), near leg dealt at spot, simple (not compounded) rates, and no bid/offer spread.
+      Use this for estimates and sanity checks, not as a booking or valuation system.
+    </p>
+  </div>
+
+  <footer>FIX Support AI Engine &middot; FX Swap Calculator &middot; runs entirely in your browser</footer>
+</div>
+
+<script>
+(function () {
+  var PAIRS = ['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','NZD/USD','USD/CAD','EUR/GBP','EUR/JPY','GBP/JPY','EUR/CHF','AUD/JPY','USD/SGD','USD/HKD','USD/MXN','USD/ZAR','USD/CNH','USD/NOK','USD/SEK'];
+  var ACT365 = { GBP:1, AUD:1, NZD:1, CAD:1, HKD:1, SGD:1, ZAR:1, ILS:1, MYR:1, THB:1, PLN:1, INR:1, TWD:1 };
+  var SPOT_T1 = { 'USD/CAD':1, 'CAD/USD':1, 'USD/TRY':1, 'USD/RUB':1, 'USD/PHP':1 };
+  var TENORS = [['1W',0,7],['2W',0,14],['1M',1,0],['2M',2,0],['3M',3,0],['6M',6,0],['9M',9,0],['1Y',12,0],['2Y',24,0]];
+  var dir = 'BS';
+  var activeTenor = '3M';
+
+  function $(id) { return document.getElementById(id); }
+
+  // ── dates (UTC, weekends only) ──
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function parseIso(s) { if (!s) return null; var p = s.split('-'); var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); return isNaN(d) ? null : d; }
+  function rollFwd(d) { while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1); return d; }
+  function addBiz(d, n) { var x = new Date(d.getTime()); while (n > 0) { x.setUTCDate(x.getUTCDate() + 1); if (x.getUTCDay() !== 0 && x.getUTCDay() !== 6) n--; } return x; }
+  function addMonths(d, m) {
+    var y = d.getUTCFullYear(), mo = d.getUTCMonth() + m, day = d.getUTCDate();
+    var last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, mo, Math.min(day, last)));
+  }
+  function tenorDate(near, t) {
+    var d = t[1] ? addMonths(near, t[1]) : new Date(near.getTime() + t[2] * 864e5);
+    return rollFwd(d);
+  }
+  function daysBetween(a, b) { return Math.round((b - a) / 864e5); }
+
+  // ── formatting ──
+  function num(v, dp) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
+  function signed(v, dp) { return (v > 0 ? '+' : '') + num(v, dp); }
+  function pct(v) { return num(v * 100, 4) + '%'; }
+  function parseNum(s) { var v = parseFloat(String(s).replace(/[, _]/g, '')); return isNaN(v) ? null : v; }
+  function cls(el, v) { el.classList.remove('pos', 'neg'); if (v > 0) el.classList.add('pos'); else if (v < 0) el.classList.add('neg'); }
+
+  function ccys() {
+    var p = $('pair').value;
+    if (p === 'CUSTOM') return [($('baseCcy').value || 'BAS').toUpperCase(), ($('termCcy').value || 'TRM').toUpperCase()];
+    return p.split('/');
+  }
+  function pipFactor(term) {
+    var o = $('pipOverride').value;
+    if (o !== 'auto') return +o;
+    return term === 'JPY' ? 100 : 10000;
+  }
+  function rateDp(pf) { return pf === 100 ? 3 : pf === 1000 ? 4 : 5; }
+
+  // ── setup ──
+  PAIRS.forEach(function (p) { var o = document.createElement('option'); o.value = p; o.textContent = p; $('pair').appendChild(o); });
+  var oc = document.createElement('option'); oc.value = 'CUSTOM'; oc.textContent = 'Custom…'; $('pair').appendChild(oc);
+
+  TENORS.forEach(function (t) {
+    var c = document.createElement('span'); c.className = 'chip'; c.textContent = t[0]; c.dataset.t = t[0];
+    c.onclick = function () { activeTenor = t[0]; setFarFromTenor(); calc(); };
+    $('tenorChips').appendChild(c);
+  });
+
+  function spotDate() {
+    var today = new Date(); var t = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+    var c = ccys(); var lag = SPOT_T1[c[0] + '/' + c[1]] ? 1 : 2;
+    $('spotHint').textContent = 'Defaults to spot (T+' + lag + ')';
+    return addBiz(t, lag);
+  }
+  function setFarFromTenor() {
+    var near = parseIso($('nearDate').value); if (!near) return;
+    for (var i = 0; i < TENORS.length; i++) if (TENORS[i][0] === activeTenor) $('farDate').value = iso(tenorDate(near, TENORS[i]));
+  }
+  function onPairChange() {
+    $('customWrap').classList.toggle('hidden', $('pair').value !== 'CUSTOM');
+    var c = ccys();
+    $('basisF').value = ACT365[c[0]] ? '365' : '360';
+    $('basisD').value = ACT365[c[1]] ? '365' : '360';
+    $('nearDate').value = iso(spotDate());
+    setFarFromTenor();
+    calc();
+  }
+
+  $('pair').addEventListener('change', onPairChange);
+  ['baseCcy', 'termCcy'].forEach(function (id) { $(id).addEventListener('input', function () {
+    var c = ccys(); $('basisF').value = ACT365[c[0]] ? '365' : '360'; $('basisD').value = ACT365[c[1]] ? '365' : '360'; calc();
+  }); });
+  $('nearDate').addEventListener('change', function () { if (activeTenor) setFarFromTenor(); calc(); });
+  $('farDate').addEventListener('change', function () { activeTenor = null; calc(); });
+  ['notional','spot','rf','rd','basisF','basisD','dealtPts','mktPts','pipOverride'].forEach(function (id) {
+    $(id).addEventListener('input', calc); $(id).addEventListener('change', calc);
+  });
+  $('notional').addEventListener('blur', function () { var v = parseNum(this.value); if (v !== null) this.value = num(v, 0); });
+  Array.prototype.forEach.call($('dirSeg').querySelectorAll('button'), function (b) {
+    b.onclick = function () { dir = b.dataset.v; $('dirBS').classList.toggle('on', dir === 'BS'); $('dirSB').classList.toggle('on', dir === 'SB'); calc(); };
+  });
+  $('copyFix').onclick = function () {
+    var btn = this, text = $('fixOut').textContent;
+    function done() { btn.textContent = 'Copied'; btn.classList.add('ok'); setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 1400); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(t); done(); }
+  };
+
+  // ── core math ──
+  function fairFwd(S, rf, rd, days, bF, bD) { return S * (1 + rd * days / bD) / (1 + rf * days / bF); }
+
+  function calc() {
+    var c = ccys(), base = c[0], term = c[1], pair = base + '/' + term;
+    var pf = pipFactor(term), dp = rateDp(pf);
+    Array.prototype.forEach.call(document.querySelectorAll('.lb-base'), function (e) { e.textContent = base; });
+    Array.prototype.forEach.call(document.querySelectorAll('.lb-term'), function (e) { e.textContent = term; });
+    Array.prototype.forEach.call(document.querySelectorAll('.lb-pair'), function (e) { e.textContent = pair; });
+    Array.prototype.forEach.call(document.querySelectorAll('.lb-pf'), function (e) { e.textContent = num(pf, 0); });
+    $('thBase').textContent = base; $('thTerm').textContent = term;
+    Array.prototype.forEach.call($('tenorChips').children, function (ch) { ch.classList.toggle('on', ch.dataset.t === activeTenor); });
+    $('dirHint').textContent = dir === 'BS'
+      ? 'Buy ' + base + ' near, sell ' + base + ' far'
+      : 'Sell ' + base + ' near, buy ' + base + ' far';
+
+    var N = parseNum($('notional').value), S = parseNum($('spot').value);
+    var rf = parseNum($('rf').value), rd = parseNum($('rd').value);
+    var bF = +$('basisF').value, bD = +$('basisD').value;
+    var near = parseIso($('nearDate').value), far = parseIso($('farDate').value);
+    var errs = [];
+    if (!(N > 0)) errs.push('Notional must be a positive number.');
+    if (!(S > 0)) errs.push('Spot rate must be a positive number.');
+    if (rf === null || rd === null) errs.push('Enter both interest rates.');
+    if (!near || !far) errs.push('Enter both value dates.');
+    var days = (near && far) ? daysBetween(near, far) : 0;
+    if (near && far && days <= 0) errs.push('Far date must be after the near date.');
+    $('daysOut').value = days > 0 ? days + ' days' : '–';
+    $('errBox').classList.toggle('hidden', !errs.length);
+    $('errBox').textContent = errs.join(' ');
+    if (errs.length) return;
+
+    rf /= 100; rd /= 100;
+    var Tf = days / bF, Td = days / bD;
+    var F = fairFwd(S, rf, rd, days, bF, bD);
+    var fairPts = (F - S) * pf;
+    var apxPts = S * (rd * Td - rf * Tf) * pf;   // = S·(rd−rf)·T when both legs share a day count
+
+    $('kF').textContent = num(F, dp + 1);
+    $('kFs').textContent = 'Spot ' + num(S, dp) + ' · ' + days + 'd';
+    $('kPts').textContent = signed(fairPts, 2); cls($('kPts'), fairPts);
+    $('kPtss').textContent = fairPts >= 0 ? base + ' at forward premium' : base + ' at forward discount';
+    $('kApx').textContent = signed(apxPts, 2);
+    $('kApxs').textContent = 'Gap vs exact: ' + signed(apxPts - fairPts, 2) + ' pts';
+    $('kDiff').textContent = signed((rd - rf) * 10000, 1) + ' bp';
+    $('kDiffs').textContent = 'r_d ' + pct(rd) + ' − r_f ' + pct(rf);
+    $('resHint').textContent = pair + ' · ' + iso(near) + ' → ' + iso(far);
+
+    // reference: market points override, else IRP fair
+    var mkt = parseNum($('mktPts').value);
+    var refPts = mkt !== null ? mkt : fairPts;
+    var refName = mkt !== null ? 'market' : 'fair';
+    var Fref = S + refPts / pf;
+    var dealt = parseNum($('dealtPts').value);
+    var sgn = dir === 'BS' ? 1 : -1;
+    var usePts = dealt !== null ? dealt : refPts;
+    var Fdeal = S + usePts / pf;
+
+    if (dealt !== null) {
+      var pnl = sgn * N * (dealt - refPts) / pf;
+      var pv = pnl / (1 + rd * Td);
+      $('kPnl').textContent = signed(pnl, 2); cls($('kPnl'), pnl);
+      $('kPnls').textContent = (pnl >= 0 ? 'Gain' : 'Loss') + ' vs ' + refName + ' points';
+      $('kPv').textContent = signed(pv, 2); cls($('kPv'), pv);
+      $('kPnlB').textContent = signed(pnl / Fref, 2); cls($('kPnlB'), pnl);
+      $('kPdiff').textContent = signed(dealt - refPts, 2);
+      $('kPdiffs').textContent = 'Dealt ' + num(dealt, 2) + ' vs ' + refName + ' ' + num(refPts, 2);
+      var impD = ((Fdeal / S) * (1 + rf * Tf) - 1) / Td;
+      var impF = ((S / Fdeal) * (1 + rd * Td) - 1) / Tf;
+      $('kImpD').textContent = pct(impD);
+      $('kImpF').textContent = pct(impF);
+      $('pnlHint').textContent = (dir === 'BS' ? 'Buy/Sell ' : 'Sell/Buy ') + num(N, 0) + ' ' + base + ' · marked to ' + refName + ' points';
+    } else {
+      ['kPnl','kPv','kPnlB','kPdiff','kImpD','kImpF'].forEach(function (id) { $(id).textContent = '–'; $(id).classList.remove('pos','neg'); });
+      $('kPnls').textContent = ''; $('kPdiffs').textContent = '';
+      $('pnlHint').textContent = 'Enter dealt swap points above · cash flows shown at ' + refName + ' points';
+    }
+    var cash = sgn * N * (Fdeal - S);
+    $('kCash').textContent = signed(cash, 2) + ' ' + term; cls($('kCash'), cash);
+    $('kCashs').textContent = cash >= 0 ? 'You receive on the swap points' : 'You pay away on the swap points';
+
+    // cash flows
+    var rows = [
+      ['Near', iso(near), S, sgn * N, -sgn * N * S],
+      ['Far', iso(far), Fdeal, -sgn * N, sgn * N * Fdeal],
+      ['Net', '', null, 0, sgn * N * (Fdeal - S)]
+    ];
+    var tb = $('cfTable').tBodies[0]; tb.innerHTML = '';
+    rows.forEach(function (r, i) {
+      var tr = document.createElement('tr'); if (i === 2) tr.className = 'hl';
+      [r[0], r[1], r[2] === null ? '' : num(r[2], dp + 1), signed(r[3], 2), signed(r[4], 2)].forEach(function (v, j) {
+        var td = document.createElement('td'); td.textContent = v;
+        if (j >= 3) cls(td, j === 3 ? r[3] : r[4]);
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+
+    // curve
+    var cb = $('curveTable').tBodies[0]; cb.innerHTML = '';
+    TENORS.forEach(function (t) {
+      var fd = tenorDate(near, t), d = daysBetween(near, fd);
+      var f = fairFwd(S, rf, rd, d, bF, bD), p = (f - S) * pf;
+      var match = iso(fd) === iso(far);
+      var pl = (match && dealt !== null) ? sgn * N * (dealt - (mkt !== null ? mkt : p)) / pf : null;
+      var tr = document.createElement('tr'); if (match) tr.className = 'hl';
+      [t[0], iso(fd), d, signed(p, 2), num(f, dp + 1), pl === null ? '' : signed(pl, 2) + ' ' + term].forEach(function (v, j) {
+        var td = document.createElement('td'); td.textContent = v;
+        if (j === 3) cls(td, p); if (j === 5 && pl !== null) cls(td, pl);
+        tr.appendChild(td);
+      });
+      cb.appendChild(tr);
+    });
+
+    // FIX fragment
+    var ymd = function (d) { return iso(d).replace(/-/g, ''); };
+    var fix = [
+      '35=8', '55=' + pair, '15=' + base,
+      '54=' + (dir === 'BS' ? '1' : '2'),
+      '38=' + N, '192=' + N,
+      '64=' + ymd(near), '193=' + ymd(far),
+      '194=' + S.toFixed(dp), '195=0',
+      '641=' + (usePts / pf).toFixed(dp + 1),
+      '31=' + S.toFixed(dp), '640=' + Fdeal.toFixed(dp + 1)
+    ];
+    $('fixOut').textContent = fix.join('|');
+  }
+
+  onPairChange();
+})();
+</script>
+<script>
+  // ── Light / Dark theme toggle ─────────────────────────────────────────
+  function applyTheme(theme) {
+    if (theme === 'light') {
+      document.body.classList.add('light-mode');
+      document.getElementById('themeIcon').textContent  = '🌙';
+      document.getElementById('themeLabel').textContent = 'Dark';
+    } else {
+      document.body.classList.remove('light-mode');
+      document.getElementById('themeIcon').textContent  = '☀️';
+      document.getElementById('themeLabel').textContent = 'Light';
+    }
+    try { localStorage.setItem('fix-engine-theme', theme); } catch (e) {}
+  }
+
+  function toggleTheme() {
+    var current = 'dark';
+    try { current = localStorage.getItem('fix-engine-theme') || 'dark'; } catch (e) {}
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  }
+
+  (function () {
+    var saved = 'dark';
+    try { saved = localStorage.getItem('fix-engine-theme') || 'dark'; } catch (e) {}
+    applyTheme(saved);
+  })();
+</script>
+</body>
+</html>
