@@ -147,8 +147,15 @@
         <small id="dirHint"></small>
       </div>
       <div class="field">
-        <label for="notional">Notional (<span class="lb-base">EUR</span>)</label>
-        <input type="text" id="notional" value="10,000,000" inputmode="decimal">
+        <label for="notional">Notional (<span id="lbNot">EUR</span>)</label>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="notional" value="10,000,000" inputmode="decimal" style="flex:1;min-width:0">
+          <div class="seg" id="notSeg" style="flex-shrink:0">
+            <button data-v="base" class="on" id="notBase">EUR</button>
+            <button data-v="term" id="notTerm">USD</button>
+          </div>
+        </div>
+        <small id="notHint">Same amount on both legs &middot; P&amp;L in USD</small>
       </div>
       <div class="field">
         <label for="spot">Spot rate S (<span class="lb-pair">EUR/USD</span>)</label>
@@ -233,9 +240,9 @@
   <div class="card">
     <p class="card-title">💰 P&amp;L on Your Swap <span class="hint" id="pnlHint">Enter dealt swap points above</span></p>
     <div class="kpis">
-      <div class="kpi pnl"><div class="k">P&amp;L at far date (<span class="lb-term">USD</span>)</div><div class="v" id="kPnl">–</div><div class="s" id="kPnls"></div></div>
-      <div class="kpi"><div class="k">P&amp;L discounted to near date</div><div class="v" id="kPv">–</div><div class="s">PV at r<sub>d</sub> over the swap period</div></div>
-      <div class="kpi"><div class="k">P&amp;L in base (<span class="lb-base">EUR</span>)</div><div class="v" id="kPnlB">–</div><div class="s">Far-date P&amp;L ÷ reference forward</div></div>
+      <div class="kpi pnl"><div class="k">P&amp;L at far date (<span id="lbPnl">USD</span>)</div><div class="v" id="kPnl">–</div><div class="s" id="kPnls"></div></div>
+      <div class="kpi"><div class="k">P&amp;L discounted to near date (<span id="lbPv">USD</span>)</div><div class="v" id="kPv">–</div><div class="s" id="kPvs">PV at r<sub>d</sub> over the swap period</div></div>
+      <div class="kpi"><div class="k">P&amp;L in <span id="lbOth">EUR</span></div><div class="v" id="kPnlB">–</div><div class="s" id="kPnlBs">Far-date P&amp;L ÷ reference forward</div></div>
       <div class="kpi"><div class="k">Points difference</div><div class="v" id="kPdiff">–</div><div class="s" id="kPdiffs"></div></div>
     </div>
     <div class="kpis" style="margin-top:.75rem">
@@ -274,7 +281,10 @@
       Swap points = (F − S) × pip factor<br>
       F − S ≈ S × (r<sub>d</sub> − r<sub>f</sub>) × T <span class="c">&nbsp;&nbsp;// when r<sub>f</sub>·T is small</span><br>
       T = days / 360 or 365 <span class="c">&nbsp;&nbsp;// per the currency's day count convention</span><br>
-      P&amp;L (term ccy, far date) = N × (dealt pts − fair pts) / pip factor × (+1 Buy/Sell, −1 Sell/Buy)
+      <span class="c">// notional in base ccy &rarr; P&amp;L in term ccy</span><br>
+      P&amp;L = N × (dealt pts − fair pts) / pip factor × (+1 Buy/Sell, −1 Sell/Buy)<br>
+      <span class="c">// notional in term ccy &rarr; P&amp;L in base ccy</span><br>
+      P&amp;L = N × (1 / F<sub>fair</sub> − 1 / F<sub>dealt</sub>) × (+1 Buy/Sell, −1 Sell/Buy)
     </div>
     <p class="note" style="margin-top:.8rem">
       <b>Interest rate parity</b> says the forward price is the spot price adjusted for the interest you earn in one currency and give up in the other.
@@ -283,6 +293,10 @@
       <b>Buy / Sell</b> = buy the base currency on the near leg and sell it back on the far leg. You sell forward at S + points, so higher dealt points are better for you.
       <b>Sell / Buy</b> is the reverse, so lower dealt points are better.
       P&amp;L is the gap between the points you dealt and the fair points (or the market points, if entered), times the notional.<br><br>
+      <b>Notional currency.</b> The notional is the same amount on both legs in whichever currency you pick, and the other currency's amounts follow from the near and far rates.
+      With a base-currency notional (e.g. EUR 10m on EUR/USD) the swap points settle, and the P&amp;L lands, in the term currency (USD).
+      With a term-currency notional (e.g. USD 10m) the base-currency amounts differ between the legs, so the P&amp;L lands in the base currency (EUR).
+      The other-currency P&amp;L figure converts it at the reference forward.<br><br>
       Simplifications: no holiday calendars (weekends only), near leg dealt at spot, simple (not compounded) rates, and no bid/offer spread.
       Use this for estimates and sanity checks, not as a booking or valuation system.
     </p>
@@ -298,6 +312,7 @@
   var SPOT_T1 = { 'USD/CAD':1, 'CAD/USD':1, 'USD/TRY':1, 'USD/RUB':1, 'USD/PHP':1 };
   var TENORS = [['1W',0,7],['2W',0,14],['1M',1,0],['2M',2,0],['3M',3,0],['6M',6,0],['9M',9,0],['1Y',12,0],['2Y',24,0]];
   var dir = 'BS';
+  var notCcy = 'base';
   var activeTenor = '3M';
 
   function $(id) { return document.getElementById(id); }
@@ -380,6 +395,9 @@
   Array.prototype.forEach.call($('dirSeg').querySelectorAll('button'), function (b) {
     b.onclick = function () { dir = b.dataset.v; $('dirBS').classList.toggle('on', dir === 'BS'); $('dirSB').classList.toggle('on', dir === 'SB'); calc(); };
   });
+  Array.prototype.forEach.call($('notSeg').querySelectorAll('button'), function (b) {
+    b.onclick = function () { notCcy = b.dataset.v; $('notBase').classList.toggle('on', notCcy === 'base'); $('notTerm').classList.toggle('on', notCcy === 'term'); calc(); };
+  });
   $('copyFix').onclick = function () {
     var btn = this, text = $('fixOut').textContent;
     function done() { btn.textContent = 'Copied'; btn.classList.add('ok'); setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 1400); }
@@ -398,6 +416,13 @@
     Array.prototype.forEach.call(document.querySelectorAll('.lb-pair'), function (e) { e.textContent = pair; });
     Array.prototype.forEach.call(document.querySelectorAll('.lb-pf'), function (e) { e.textContent = num(pf, 0); });
     $('thBase').textContent = base; $('thTerm').textContent = term;
+    var termNot = notCcy === 'term';
+    var notName = termNot ? term : base, pnlCcy = termNot ? base : term, othCcy = termNot ? term : base;
+    $('notBase').textContent = base; $('notTerm').textContent = term;
+    $('lbNot').textContent = notName; $('lbPnl').textContent = pnlCcy; $('lbPv').textContent = pnlCcy; $('lbOth').textContent = othCcy;
+    $('notHint').textContent = notName + ' amount on both legs · P&L in ' + pnlCcy;
+    $('kPvs').innerHTML = 'PV at r<sub>' + (termNot ? 'f' : 'd') + '</sub> over the swap period';
+    $('kPnlBs').textContent = 'Far-date P&L ' + (termNot ? '× ' : '÷ ') + 'reference forward';
     Array.prototype.forEach.call($('tenorChips').children, function (ch) { ch.classList.toggle('on', ch.dataset.t === activeTenor); });
     $('dirHint').textContent = dir === 'BS'
       ? 'Buy ' + base + ' near, sell ' + base + ' far'
@@ -445,31 +470,39 @@
     var usePts = dealt !== null ? dealt : refPts;
     var Fdeal = S + usePts / pf;
 
+    // P&L in the currency the points settle in (term if notional is base, base if notional is term)
+    function swapPnl(Fr) { return termNot ? sgn * N * (1 / Fr - 1 / Fdeal) : sgn * N * (Fdeal - Fr); }
+
     if (dealt !== null) {
-      var pnl = sgn * N * (dealt - refPts) / pf;
-      var pv = pnl / (1 + rd * Td);
+      var pnl = swapPnl(Fref);
+      var pv = termNot ? pnl / (1 + rf * Tf) : pnl / (1 + rd * Td);
+      var oth = termNot ? pnl * Fref : pnl / Fref;
       $('kPnl').textContent = signed(pnl, 2); cls($('kPnl'), pnl);
       $('kPnls').textContent = (pnl >= 0 ? 'Gain' : 'Loss') + ' vs ' + refName + ' points';
       $('kPv').textContent = signed(pv, 2); cls($('kPv'), pv);
-      $('kPnlB').textContent = signed(pnl / Fref, 2); cls($('kPnlB'), pnl);
+      $('kPnlB').textContent = signed(oth, 2); cls($('kPnlB'), oth);
       $('kPdiff').textContent = signed(dealt - refPts, 2);
       $('kPdiffs').textContent = 'Dealt ' + num(dealt, 2) + ' vs ' + refName + ' ' + num(refPts, 2);
       var impD = ((Fdeal / S) * (1 + rf * Tf) - 1) / Td;
       var impF = ((S / Fdeal) * (1 + rd * Td) - 1) / Tf;
       $('kImpD').textContent = pct(impD);
       $('kImpF').textContent = pct(impF);
-      $('pnlHint').textContent = (dir === 'BS' ? 'Buy/Sell ' : 'Sell/Buy ') + num(N, 0) + ' ' + base + ' · marked to ' + refName + ' points';
+      $('pnlHint').textContent = (dir === 'BS' ? 'Buy/Sell ' : 'Sell/Buy ') + num(N, 0) + ' ' + notName + ' · marked to ' + refName + ' points';
     } else {
       ['kPnl','kPv','kPnlB','kPdiff','kImpD','kImpF'].forEach(function (id) { $(id).textContent = '–'; $(id).classList.remove('pos','neg'); });
       $('kPnls').textContent = ''; $('kPdiffs').textContent = '';
       $('pnlHint').textContent = 'Enter dealt swap points above · cash flows shown at ' + refName + ' points';
     }
-    var cash = sgn * N * (Fdeal - S);
-    $('kCash').textContent = signed(cash, 2) + ' ' + term; cls($('kCash'), cash);
+    var cash = termNot ? sgn * N * (1 / S - 1 / Fdeal) : sgn * N * (Fdeal - S);
+    $('kCash').textContent = signed(cash, 2) + ' ' + pnlCcy; cls($('kCash'), cash);
     $('kCashs').textContent = cash >= 0 ? 'You receive on the swap points' : 'You pay away on the swap points';
 
-    // cash flows
-    var rows = [
+    // cash flows: [leg, date, rate, base amount, term amount]
+    var rows = termNot ? [
+      ['Near', iso(near), S, sgn * N / S, -sgn * N],
+      ['Far', iso(far), Fdeal, -sgn * N / Fdeal, sgn * N],
+      ['Net', '', null, sgn * N * (1 / S - 1 / Fdeal), 0]
+    ] : [
       ['Near', iso(near), S, sgn * N, -sgn * N * S],
       ['Far', iso(far), Fdeal, -sgn * N, sgn * N * Fdeal],
       ['Net', '', null, 0, sgn * N * (Fdeal - S)]
@@ -491,9 +524,9 @@
       var fd = tenorDate(near, t), d = daysBetween(near, fd);
       var f = fairFwd(S, rf, rd, d, bF, bD), p = (f - S) * pf;
       var match = iso(fd) === iso(far);
-      var pl = (match && dealt !== null) ? sgn * N * (dealt - (mkt !== null ? mkt : p)) / pf : null;
+      var pl = (match && dealt !== null) ? swapPnl(S + (mkt !== null ? mkt : p) / pf) : null;
       var tr = document.createElement('tr'); if (match) tr.className = 'hl';
-      [t[0], iso(fd), d, signed(p, 2), num(f, dp + 1), pl === null ? '' : signed(pl, 2) + ' ' + term].forEach(function (v, j) {
+      [t[0], iso(fd), d, signed(p, 2), num(f, dp + 1), pl === null ? '' : signed(pl, 2) + ' ' + pnlCcy].forEach(function (v, j) {
         var td = document.createElement('td'); td.textContent = v;
         if (j === 3) cls(td, p); if (j === 5 && pl !== null) cls(td, pl);
         tr.appendChild(td);
@@ -504,7 +537,7 @@
     // FIX fragment
     var ymd = function (d) { return iso(d).replace(/-/g, ''); };
     var fix = [
-      '35=8', '55=' + pair, '15=' + base,
+      '35=8', '55=' + pair, '15=' + notName,
       '54=' + (dir === 'BS' ? '1' : '2'),
       '38=' + N, '192=' + N,
       '64=' + ymd(near), '193=' + ymd(far),
