@@ -201,6 +201,24 @@
       </div>
     </div>
 
+    <p class="sub-head">Cross-currency basis (optional)</p>
+    <div class="grid">
+      <div class="field">
+        <label for="xccy">Basis (bp)</label>
+        <input type="number" id="xccy" step="0.5" placeholder="0 = pure IRP">
+        <small>Added to the chosen leg's rate, e.g. −35 for JPY</small>
+      </div>
+      <div class="field">
+        <label>Apply basis to</label>
+        <div class="seg" id="legSeg">
+          <button data-v="term" class="on" id="legTerm">Term (USD)</button>
+          <button data-v="base" id="legBase">Base (EUR)</button>
+        </div>
+        <small id="legHint">r<sub>d</sub> + basis</small>
+      </div>
+    </div>
+    <div class="warn hidden" id="turnBox"></div>
+
     <p class="sub-head">Your trade (for P&amp;L)</p>
     <div class="grid">
       <div class="field">
@@ -210,7 +228,7 @@
       </div>
       <div class="field">
         <label for="mktPts">Market swap points (optional)</label>
-        <input type="number" id="mktPts" step="0.01" placeholder="blank = use IRP fair">
+        <input type="number" id="mktPts" step="0.01" placeholder="blank = use fair (IRP + basis)">
         <small>Enter to mark against a live quote instead</small>
       </div>
       <div class="field">
@@ -235,6 +253,10 @@
       <div class="kpi"><div class="k">Approx. points S·(r<sub>d</sub>−r<sub>f</sub>)·T</div><div class="v" id="kApx">–</div><div class="s" id="kApxs"></div></div>
       <div class="kpi"><div class="k">Rate differential</div><div class="v" id="kDiff">–</div><div class="s" id="kDiffs"></div></div>
     </div>
+    <div class="kpis hidden" id="basisKpis" style="margin-top:.75rem">
+      <div class="kpi"><div class="k">Pure IRP points (no basis)</div><div class="v" id="kIrp">–</div><div class="s" id="kIrps"></div></div>
+      <div class="kpi"><div class="k">Basis effect</div><div class="v" id="kBas">–</div><div class="s" id="kBass"></div></div>
+    </div>
   </div>
 
   <div class="card">
@@ -248,6 +270,7 @@
     <div class="kpis" style="margin-top:.75rem">
       <div class="kpi"><div class="k">Implied r<sub>d</sub> from dealt points</div><div class="v" id="kImpD">–</div><div class="s">holding r<sub>f</sub> fixed</div></div>
       <div class="kpi"><div class="k">Implied r<sub>f</sub> from dealt points</div><div class="v" id="kImpF">–</div><div class="s">holding r<sub>d</sub> fixed</div></div>
+      <div class="kpi"><div class="k">Implied basis from dealt points</div><div class="v" id="kImpB">–</div><div class="s" id="kImpBs">on the term leg</div></div>
       <div class="kpi"><div class="k">Net points cash flow</div><div class="v" id="kCash">–</div><div class="s" id="kCashs"></div></div>
     </div>
 
@@ -264,7 +287,7 @@
       <thead><tr><th>Tenor</th><th>Value date</th><th>Days</th><th>Fair points</th><th>Outright</th><th>P&amp;L vs dealt*</th></tr></thead>
       <tbody></tbody>
     </table>
-    <p class="note" style="margin-top:.6rem">* Only on the row matching your far date. Flat rates are applied across every tenor; real curves differ by tenor.</p>
+    <p class="note" style="margin-top:.6rem">* Only on the row matching your far date. Flat rates and the same basis are applied across every tenor; real curves differ by tenor, and turn premiums only hit the tenors that span the turn.</p>
   </div>
 
   <div class="card">
@@ -281,6 +304,7 @@
       Swap points = (F − S) × pip factor<br>
       F − S ≈ S × (r<sub>d</sub> − r<sub>f</sub>) × T <span class="c">&nbsp;&nbsp;// when r<sub>f</sub>·T is small</span><br>
       T = days / 360 or 365 <span class="c">&nbsp;&nbsp;// per the currency's day count convention</span><br>
+      F = S × (1 + (r<sub>d</sub> + b) · T<sub>d</sub>) / (1 + r<sub>f</sub> · T<sub>f</sub>) <span class="c">&nbsp;&nbsp;// with cross-currency basis b on the term leg (or on r<sub>f</sub> for the base leg)</span><br>
       <span class="c">// notional in base ccy &rarr; P&amp;L in term ccy</span><br>
       P&amp;L = N × (dealt pts − fair pts) / pip factor × (+1 Buy/Sell, −1 Sell/Buy)<br>
       <span class="c">// notional in term ccy &rarr; P&amp;L in base ccy</span><br>
@@ -297,7 +321,11 @@
       With a base-currency notional (e.g. EUR 10m on EUR/USD) the swap points settle, and the P&amp;L lands, in the term currency (USD).
       With a term-currency notional (e.g. USD 10m) the base-currency amounts differ between the legs, so the P&amp;L lands in the base currency (EUR).
       The other-currency P&amp;L figure converts it at the reference forward.<br><br>
-      Simplifications: no holiday calendars (weekends only), near leg dealt at spot, simple (not compounded) rates, and no bid/offer spread.
+      <b>Why add a basis?</b> Pure IRP gives the theoretical, no-arbitrage forward. Markets trade away from it because borrowing a currency, especially USD, through FX swaps costs more or less than cash rates suggest.
+      That gap is the <b>cross-currency basis</b>. It is persistently negative for JPY against USD, and it widens around quarter-ends and especially year-end, when banks shrink balance sheets and funding over the turn gets expensive (the <b>turn premium</b>).
+      Enter the basis in bp and it is added to the chosen leg's rate. For example, −35 bp on the JPY leg of USD/JPY makes the forward points more negative than pure IRP.
+      With dealt points entered, the page also backs out the basis they imply. The calculator flags any swap that spans a quarter-end or year-end.<br><br>
+      Simplifications: no holiday calendars (weekends only), near leg dealt at spot, simple (not compounded) rates, one flat basis across the period, and no bid/offer spread.
       Use this for estimates and sanity checks, not as a booking or valuation system.
     </p>
   </div>
@@ -308,11 +336,12 @@
 <script>
 (function () {
   var PAIRS = ['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','NZD/USD','USD/CAD','EUR/GBP','EUR/JPY','GBP/JPY','EUR/CHF','AUD/JPY','USD/SGD','USD/HKD','USD/MXN','USD/ZAR','USD/CNH','USD/NOK','USD/SEK'];
-  var ACT365 = { GBP:1, AUD:1, NZD:1, CAD:1, HKD:1, SGD:1, ZAR:1, ILS:1, MYR:1, THB:1, PLN:1, INR:1, TWD:1 };
+  var ACT365 = { GBP:1, AUD:1, NZD:1, CAD:1, HKD:1, SGD:1, ZAR:1, ILS:1, MYR:1, THB:1, PLN:1, INR:1, TWD:1, JPY:1 };
   var SPOT_T1 = { 'USD/CAD':1, 'CAD/USD':1, 'USD/TRY':1, 'USD/RUB':1, 'USD/PHP':1 };
   var TENORS = [['1W',0,7],['2W',0,14],['1M',1,0],['2M',2,0],['3M',3,0],['6M',6,0],['9M',9,0],['1Y',12,0],['2Y',24,0]];
   var dir = 'BS';
   var notCcy = 'base';
+  var basisLeg = 'term';
   var activeTenor = '3M';
 
   function $(id) { return document.getElementById(id); }
@@ -395,6 +424,10 @@
   Array.prototype.forEach.call($('dirSeg').querySelectorAll('button'), function (b) {
     b.onclick = function () { dir = b.dataset.v; $('dirBS').classList.toggle('on', dir === 'BS'); $('dirSB').classList.toggle('on', dir === 'SB'); calc(); };
   });
+  $('xccy').addEventListener('input', calc);
+  Array.prototype.forEach.call($('legSeg').querySelectorAll('button'), function (b) {
+    b.onclick = function () { basisLeg = b.dataset.v; $('legTerm').classList.toggle('on', basisLeg === 'term'); $('legBase').classList.toggle('on', basisLeg === 'base'); calc(); };
+  });
   Array.prototype.forEach.call($('notSeg').querySelectorAll('button'), function (b) {
     b.onclick = function () { notCcy = b.dataset.v; $('notBase').classList.toggle('on', notCcy === 'base'); $('notTerm').classList.toggle('on', notCcy === 'term'); calc(); };
   });
@@ -407,6 +440,18 @@
 
   // ── core math ──
   function fairFwd(S, rf, rd, days, bF, bD) { return S * (1 + rd * days / bD) / (1 + rf * days / bF); }
+
+  // Quarter-ends (Mar 31, Jun 30, Sep 30, Dec 31) whose overnight falls inside [near, far)
+  function turnsCrossed(near, far) {
+    var out = [];
+    for (var y = near.getUTCFullYear(); y <= far.getUTCFullYear(); y++) {
+      [[2, 31], [5, 30], [8, 30], [11, 31]].forEach(function (q) {
+        var d = new Date(Date.UTC(y, q[0], q[1]));
+        if (d >= near && d < far) out.push(d);
+      });
+    }
+    return out;
+  }
 
   function calc() {
     var c = ccys(), base = c[0], term = c[1], pair = base + '/' + term;
@@ -446,19 +491,44 @@
 
     rf /= 100; rd /= 100;
     var Tf = days / bF, Td = days / bD;
-    var F = fairFwd(S, rf, rd, days, bF, bD);
+
+    // cross-currency basis: added to the chosen leg's rate (pure IRP when blank / 0)
+    var bBp = parseNum($('xccy').value) || 0, b = bBp / 10000;
+    var onTerm = basisLeg === 'term', legCcy = onTerm ? term : base;
+    var rdA = rd + (onTerm ? b : 0), rfA = rf + (onTerm ? 0 : b);
+    $('legTerm').textContent = 'Term (' + term + ')'; $('legBase').textContent = 'Base (' + base + ')';
+    $('legHint').innerHTML = (onTerm ? 'r<sub>d</sub>' : 'r<sub>f</sub>') + ' + basis &rarr; ' + legCcy + ' leg';
+
+    var F = fairFwd(S, rfA, rdA, days, bF, bD);
     var fairPts = (F - S) * pf;
-    var apxPts = S * (rd * Td - rf * Tf) * pf;   // = S·(rd−rf)·T when both legs share a day count
+    var irpPts = (fairFwd(S, rf, rd, days, bF, bD) - S) * pf;
+    var apxPts = S * (rdA * Td - rfA * Tf) * pf;   // = S·(rd−rf)·T when both legs share a day count
 
     $('kF').textContent = num(F, dp + 1);
-    $('kFs').textContent = 'Spot ' + num(S, dp) + ' · ' + days + 'd';
+    $('kFs').textContent = 'Spot ' + num(S, dp) + ' · ' + days + 'd' + (bBp ? ' · incl. ' + signed(bBp, 1) + ' bp basis' : ' · pure IRP');
     $('kPts').textContent = signed(fairPts, 2); cls($('kPts'), fairPts);
     $('kPtss').textContent = fairPts >= 0 ? base + ' at forward premium' : base + ' at forward discount';
     $('kApx').textContent = signed(apxPts, 2);
     $('kApxs').textContent = 'Gap vs exact: ' + signed(apxPts - fairPts, 2) + ' pts';
-    $('kDiff').textContent = signed((rd - rf) * 10000, 1) + ' bp';
-    $('kDiffs').textContent = 'r_d ' + pct(rd) + ' − r_f ' + pct(rf);
+    $('kDiff').textContent = signed((rdA - rfA) * 10000, 1) + ' bp';
+    $('kDiffs').textContent = 'r_d ' + pct(rd) + ' − r_f ' + pct(rf) + (bBp ? ' ' + (bBp > 0 ? '+ ' : '− ') + num(Math.abs(bBp), 1) + ' bp basis' : '');
+    $('basisKpis').classList.toggle('hidden', !bBp);
+    $('kIrp').textContent = signed(irpPts, 2); cls($('kIrp'), irpPts);
+    $('kIrps').textContent = 'Theoretical forward, no basis';
+    $('kBas').textContent = signed(fairPts - irpPts, 2) + ' pts';
+    $('kBass').textContent = signed(bBp, 1) + ' bp on the ' + legCcy + ' leg';
     $('resHint').textContent = pair + ' · ' + iso(near) + ' → ' + iso(far);
+
+    // quarter-end / year-end turn flag
+    var turns = turnsCrossed(near, far);
+    if (turns.length) {
+      var ye = turns.filter(function (d) { return d.getUTCMonth() === 11; });
+      $('turnBox').textContent = '⚠ This swap spans ' +
+        (ye.length ? 'year-end (' + iso(ye[0]) + ')' : 'quarter-end (' + iso(turns[0]) + ')') +
+        (turns.length > 1 ? ' and ' + (turns.length - 1) + ' more quarter-end' + (turns.length > 2 ? 's' : '') : '') +
+        '. Funding usually tightens over the turn, so market points can sit well away from pure IRP. Add a basis to reflect the turn premium.';
+      $('turnBox').classList.remove('hidden');
+    } else $('turnBox').classList.add('hidden');
 
     // reference: market points override, else IRP fair
     var mkt = parseNum($('mktPts').value);
@@ -487,9 +557,12 @@
       var impF = ((S / Fdeal) * (1 + rd * Td) - 1) / Tf;
       $('kImpD').textContent = pct(impD);
       $('kImpF').textContent = pct(impF);
+      var impB = onTerm ? (impD - rd) : (impF - rf);
+      $('kImpB').textContent = signed(impB * 10000, 1) + ' bp'; cls($('kImpB'), impB);
+      $('kImpBs').textContent = 'on the ' + legCcy + ' leg, vs your r_' + (onTerm ? 'd' : 'f');
       $('pnlHint').textContent = (dir === 'BS' ? 'Buy/Sell ' : 'Sell/Buy ') + num(N, 0) + ' ' + notName + ' · marked to ' + refName + ' points';
     } else {
-      ['kPnl','kPv','kPnlB','kPdiff','kImpD','kImpF'].forEach(function (id) { $(id).textContent = '–'; $(id).classList.remove('pos','neg'); });
+      ['kPnl','kPv','kPnlB','kPdiff','kImpD','kImpF','kImpB'].forEach(function (id) { $(id).textContent = '–'; $(id).classList.remove('pos','neg'); });
       $('kPnls').textContent = ''; $('kPdiffs').textContent = '';
       $('pnlHint').textContent = 'Enter dealt swap points above · cash flows shown at ' + refName + ' points';
     }
@@ -522,7 +595,7 @@
     var cb = $('curveTable').tBodies[0]; cb.innerHTML = '';
     TENORS.forEach(function (t) {
       var fd = tenorDate(near, t), d = daysBetween(near, fd);
-      var f = fairFwd(S, rf, rd, d, bF, bD), p = (f - S) * pf;
+      var f = fairFwd(S, rfA, rdA, d, bF, bD), p = (f - S) * pf;
       var match = iso(fd) === iso(far);
       var pl = (match && dealt !== null) ? swapPnl(S + (mkt !== null ? mkt : p) / pf) : null;
       var tr = document.createElement('tr'); if (match) tr.className = 'hl';
