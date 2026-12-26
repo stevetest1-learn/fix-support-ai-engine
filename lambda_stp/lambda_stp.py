@@ -1,5 +1,5 @@
 """
-FIX Support AI Engine — STP Generator Lambda
+FX Support Tools — STP Generator Lambda
 
 Takes a FIX 35=8 Execution Report fill (ExecType 150=F, OrdStatus 39=1 or 39=2)
 and generates the corresponding 35=AE Trade Capture Report for STP submission

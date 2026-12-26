@@ -1,5 +1,5 @@
 """
-FIX Support AI Engine — Log Search Lambda
+FX Support Tools — Log Search Lambda
 
 Accepts an OMS / EMS / FIX log file (any delimiter: pipe, comma, quote, tab,
 or plain text) and a set of search terms. For every matching line it returns

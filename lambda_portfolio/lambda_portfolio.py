@@ -1,5 +1,5 @@
 """
-FIX Support AI Engine — Portfolio Analyser Lambda
+FX Support Tools — Portfolio Analyser Lambda
 
 Accepts an uploaded file and returns a portfolio support analysis.
 Two input formats are auto-detected:

@@ -1,5 +1,5 @@
 """
-FIX Support AI Engine — Crypto Venue Dialect Extensions
+FX Support Tools — Crypto Venue Dialect Extensions
 
 Provides tag overlay dictionaries and venue detection for three
 crypto FIX venues: Coinbase Advanced Trade, Kraken, and Talos.
